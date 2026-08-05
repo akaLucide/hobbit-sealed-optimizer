@@ -82,7 +82,9 @@ st.markdown(
     }
     .gallery-image-link {display: block; line-height: 0;}
     .gallery-image {
+        display: block;
         width: 100%;
+        height: auto;
         border-radius: 0.52rem;
         box-shadow: 0 2px 7px rgba(0,0,0,0.20);
     }
@@ -103,6 +105,26 @@ st.markdown(
         border-radius: 0.45rem;
         font-size: 1.05rem;
         font-weight: 750;
+    }
+    .selected-pool-review {
+        margin: 0.65rem 0 0.75rem;
+        padding: 0.72rem 0.82rem;
+        border: 1px solid rgba(128,128,128,0.28);
+        border-radius: 0.7rem;
+        background: rgba(128,128,128,0.055);
+    }
+    .selected-pool-title {
+        margin-bottom: 0.4rem;
+        font-weight: 720;
+    }
+    .selected-pool-empty {
+        opacity: 0.68;
+        font-size: 0.9rem;
+    }
+    .selected-pool-group {
+        margin-top: 0.28rem;
+        font-size: 0.9rem;
+        line-height: 1.3rem;
     }
     .metric-grid {
         display: grid;
@@ -198,6 +220,25 @@ st.markdown(
         h3 {font-size: 1.12rem !important;}
         .gallery-card-name {font-size: 0.72rem; line-height: 0.94rem; min-height: 3.05rem;}
         .gallery-quantity {height: 2.2rem;}
+        div[data-testid="stHorizontalBlock"]:has(.gallery-image) {
+            flex-wrap: nowrap !important;
+            gap: 0.38rem !important;
+            align-items: flex-start !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.gallery-image) > div[data-testid="stColumn"] {
+            width: calc((100% - 0.76rem) / 3) !important;
+            min-width: 0 !important;
+            flex: 0 0 calc((100% - 0.76rem) / 3) !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.gallery-quantity) {
+            flex-wrap: nowrap !important;
+            gap: 0.18rem !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.gallery-quantity) > div[data-testid="stColumn"] {
+            min-width: 0 !important;
+        }
+        .selected-pool-review {padding: 0.62rem 0.68rem;}
+        .selected-pool-group {font-size: 0.82rem; line-height: 1.18rem;}
         .metric-grid {grid-template-columns: repeat(2, minmax(0, 1fr));}
         .build-summary-grid {grid-template-columns: 1fr;}
         div[data-testid="stButton"] button {padding-left: 0.25rem; padding-right: 0.25rem;}
@@ -397,24 +438,90 @@ def render_selected_pool(database: CardDatabase) -> None:
     counts = st.session_state.get("pool_counts", {})
     chosen = selected_cards(counts, database.cards)
     total = sum(quantity for quantity, _ in chosen)
-    with st.expander(f"Review selected cards — {total} total"):
-        if not chosen:
-            st.caption("No cards selected yet.")
-            return
-
+    parts = [
+        '<div class="selected-pool-review">',
+        f'<div class="selected-pool-title">Review selected cards — {total} total</div>',
+    ]
+    if not chosen:
+        parts.append('<div class="selected-pool-empty">No cards selected yet.</div>')
+    else:
         grouped = cards_by_group(database.cards)
         chosen_by_number = {
             str(card["collector_number"]): quantity for quantity, card in chosen
         }
         for group in POOL_GROUPS:
             lines = [
-                f"{chosen_by_number[str(card['collector_number'])]}x {card['name']}"
+                f"{chosen_by_number[str(card['collector_number'])]}x "
+                f"{html.escape(card['name'])}"
                 for card in grouped[group]
                 if str(card["collector_number"]) in chosen_by_number
             ]
             if lines:
-                st.markdown(f"**{group}**")
-                st.write("  \n".join(lines))
+                parts.append(
+                    '<div class="selected-pool-group">'
+                    f"<strong>{html.escape(group)}:</strong> "
+                    + " &middot; ".join(lines)
+                    + "</div>"
+                )
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+@st.fragment
+def render_gallery_entry(database: CardDatabase) -> None:
+    """Render pool entry with fragment-only reruns for stable mobile scrolling."""
+    counts = st.session_state["pool_counts"]
+    pool_total = sum(counts.values())
+    selected_unique = len(counts)
+    st.markdown(
+        f'<div class="pool-status">Pool total: {pool_total} cards · '
+        f"{selected_unique} unique</div>",
+        unsafe_allow_html=True,
+    )
+
+    build_col, clear_col = st.columns([2, 1])
+    build_clicked = build_col.button(
+        "Build Decks",
+        type="primary",
+        disabled=pool_total == 0,
+        width="stretch",
+        key="gallery_build_decks",
+    )
+    clear_col.button(
+        "Clear Pool",
+        on_click=clear_pool,
+        width="stretch",
+        key="gallery_clear_pool",
+    )
+
+    # Keep the complete review visible near the top instead of hiding it in an expander.
+    render_selected_pool(database)
+
+    grouped_cards = cards_by_group(database.cards)
+
+    def group_label(group: str) -> str:
+        selected_in_group = sum(
+            counts.get(str(card["collector_number"]), 0) for card in grouped_cards[group]
+        )
+        return f"{group} — {selected_in_group} selected"
+
+    with st.container(key="pool_group_navigation"):
+        selected_group = st.selectbox(
+            "Colour group",
+            POOL_GROUPS,
+            key="selected_pool_group",
+            format_func=group_label,
+            help="The groups match a physical pool sorted by colour; cards are ordered by mana value, then name.",
+        )
+    st.caption("Cards are sorted by mana value. Tap a card image to open a larger copy.")
+    render_card_gallery(grouped_cards[selected_group])
+
+    pool_text = counts_to_pool_text(st.session_state["pool_counts"], database.cards)
+    st.session_state["pool_input"] = pool_text
+    if build_clicked:
+        build_results(pool_text)
+        # Results live outside this fragment, so refresh the complete page only after building.
+        st.rerun()
 
 
 def render_build(build, placement: int, database: CardDatabase) -> None:
@@ -532,43 +639,7 @@ entry_mode = st.radio(
 
 clicked = False
 if entry_mode == "Card gallery":
-    counts = st.session_state["pool_counts"]
-    pool_total = sum(counts.values())
-    selected_unique = len(counts)
-    st.markdown(
-        f'<div class="pool-status">Pool total: {pool_total} cards · {selected_unique} unique</div>',
-        unsafe_allow_html=True,
-    )
-
-    build_col, clear_col = st.columns([2, 1])
-    clicked = build_col.button(
-        "Build Decks",
-        type="primary",
-        disabled=pool_total == 0,
-        width="stretch",
-    )
-    clear_col.button("Clear Pool", on_click=clear_pool, width="stretch")
-
-    grouped_cards = cards_by_group(database.cards)
-
-    def group_label(group: str) -> str:
-        selected_in_group = sum(
-            counts.get(str(card["collector_number"]), 0) for card in grouped_cards[group]
-        )
-        return f"{group} — {selected_in_group} selected"
-
-    with st.container(key="pool_group_navigation"):
-        selected_group = st.selectbox(
-            "Colour group",
-            POOL_GROUPS,
-            format_func=group_label,
-            help="The groups match a physical pool sorted by colour; cards are ordered by mana value, then name.",
-        )
-    st.caption("Cards are sorted by mana value. Tap a card image to open a larger copy.")
-    render_card_gallery(grouped_cards[selected_group])
-    render_selected_pool(database)
-    pool_text = counts_to_pool_text(st.session_state["pool_counts"], database.cards)
-    st.session_state["pool_input"] = pool_text
+    render_gallery_entry(database)
 else:
     button_left, _ = st.columns([1, 3])
     button_left.button("Clear", on_click=clear_pool, width="stretch")
