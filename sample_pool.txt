@@ -1,0 +1,62 @@
+# Demo sealed-like pool for Phase 2. Replace pool.txt with your real prerelease pool.
+1 Bard the Bowman
+1 Bejeweled Warg
+1 Beorn, Reluctant Host // Till and Tend
+2 Bilbo Baggins, Burglar // Take a Glance
+1 Bombur, Gentle Dreamer
+1 Bothersome Noisemaker
+3 Boughside Wanderers
+1 Burn, Burn, Tree and Fern
+1 Confusticate and Bebother
+1 Crude Bent Blade
+1 Dancing from Dark to Dawn
+2 Dori, Bearer of Friends
+1 Dreaded Bat-Cloud
+1 Duskwatch Hunter
+1 Dwarven Mattock
+1 Dwarven Shortsword
+1 Dáin, Lord of the Iron Hills
+1 Eagle of the Great Shelf
+1 Elrond, Moon-Reader
+1 Elvenking's Harper
+1 Enchanted River's Grasp
+1 Esgaroth Garrison
+1 Front Porch Sentries
+1 Giant's Boulder
+1 Glamdring, Foe-hammer // Gleam of Death
+1 Glóin the Mighty // Easy Pickings
+2 Gnashing of Teeth
+1 Gollum, Silent Slinker // Meager Meal
+1 Great Fierce Bee
+1 Hobbit Hole
+1 Iron Hills
+1 Iron Hills Blacksmith
+1 Lake-town Lookout
+1 Lakeshore Apothecary
+3 Long Lake Nuisance
+1 Magnificent End
+1 Mirkwood
+2 Mirkwood Meditator
+1 Mirkwood Nurturer
+1 Old Fat Spider
+1 Old Fat Spider Can't See Me
+1 Ori, Keeper of Songs
+2 Pinecone Strike
+1 Rage into the Valley
+1 Ragged Short Spear
+2 Ravening Warg
+1 Silvan Reveler
+1 Smaug's Fury
+1 Smaug, Wicked Worm
+1 Smaug, the Great Calamity // Spew Flame
+1 Snowslope Hunter
+1 Stir Up Trouble
+1 Stone by Sunlight
+2 Stony-Voiced Goblins
+1 Supper for Spiders
+1 Thranduil's Decree
+1 Velvetwing Butterflies // Gaze in Wonder
+1 Warg Tactics
+1 Wargling
+1 Well-Worn Spatula
+1 Óin the Brave
