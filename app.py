@@ -67,12 +67,47 @@ st.markdown(
         backdrop-filter: blur(8px);
         font-weight: 650;
     }
-    .st-key-pool_group_navigation {
+    .pool-jump-nav {
         position: sticky;
         top: 3.35rem;
         z-index: 99;
-        padding: 0.12rem 0 0.35rem;
+        margin: 0.15rem 0 0.75rem;
+        padding: 0.42rem 0 0.5rem;
         background: var(--background-color, rgba(255,255,255,0.96));
+    }
+    .pool-jump-label {
+        margin-bottom: 0.3rem;
+        font-size: 0.82rem;
+        font-weight: 650;
+        opacity: 0.72;
+    }
+    .pool-jump-links {
+        display: flex;
+        gap: 0.38rem;
+        overflow-x: auto;
+        padding-bottom: 0.08rem;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .pool-jump-links::-webkit-scrollbar {display: none;}
+    .pool-jump-link {
+        flex: 0 0 auto;
+        padding: 0.38rem 0.58rem;
+        border: 1px solid rgba(128,128,128,0.30);
+        border-radius: 0.5rem;
+        color: inherit !important;
+        font-size: 0.82rem;
+        font-weight: 620;
+        line-height: 1rem;
+        text-decoration: none !important;
+        background: rgba(128,128,128,0.055);
+    }
+    .gallery-group-anchor {scroll-margin-top: 7.1rem;}
+    .gallery-group-title {
+        margin: 1.55rem 0 0.15rem;
+        font-size: 1.42rem;
+        line-height: 1.75rem;
+        font-weight: 760;
     }
     .gallery-mv {
         margin: 1rem 0 0.45rem;
@@ -122,9 +157,13 @@ st.markdown(
         font-size: 0.9rem;
     }
     .selected-pool-group {
-        margin-top: 0.28rem;
+        margin-top: 0.48rem;
         font-size: 0.9rem;
         line-height: 1.3rem;
+    }
+    .selected-pool-card {
+        margin-top: 0.16rem;
+        padding-left: 0.7rem;
     }
     .metric-grid {
         display: grid;
@@ -239,6 +278,8 @@ st.markdown(
         }
         .selected-pool-review {padding: 0.62rem 0.68rem;}
         .selected-pool-group {font-size: 0.82rem; line-height: 1.18rem;}
+        .selected-pool-card {padding-left: 0.55rem;}
+        .gallery-group-title {font-size: 1.25rem; line-height: 1.5rem;}
         .metric-grid {grid-template-columns: repeat(2, minmax(0, 1fr));}
         .build-summary-grid {grid-template-columns: 1fr;}
         div[data-testid="stButton"] button {padding-left: 0.25rem; padding-right: 0.25rem;}
@@ -459,8 +500,10 @@ def render_selected_pool(database: CardDatabase) -> None:
             if lines:
                 parts.append(
                     '<div class="selected-pool-group">'
-                    f"<strong>{html.escape(group)}:</strong> "
-                    + " &middot; ".join(lines)
+                    f"<strong>{html.escape(group)}:</strong>"
+                    + "".join(
+                        f'<div class="selected-pool-card">{line}</div>' for line in lines
+                    )
                     + "</div>"
                 )
     parts.append("</div>")
@@ -498,23 +541,33 @@ def render_gallery_entry(database: CardDatabase) -> None:
     render_selected_pool(database)
 
     grouped_cards = cards_by_group(database.cards)
-
-    def group_label(group: str) -> str:
+    navigation_links = []
+    for group in POOL_GROUPS:
         selected_in_group = sum(
             counts.get(str(card["collector_number"]), 0) for card in grouped_cards[group]
         )
-        return f"{group} — {selected_in_group} selected"
-
-    with st.container(key="pool_group_navigation"):
-        selected_group = st.selectbox(
-            "Colour group",
-            POOL_GROUPS,
-            key="selected_pool_group",
-            format_func=group_label,
-            help="The groups match a physical pool sorted by colour; cards are ordered by mana value, then name.",
+        anchor = group.casefold().replace(" ", "-")
+        navigation_links.append(
+            f'<a class="pool-jump-link" href="#pool-group-{anchor}">'
+            f"{html.escape(group)} · {selected_in_group}</a>"
         )
+    st.markdown(
+        '<nav class="pool-jump-nav" aria-label="Jump to colour group">'
+        '<div class="pool-jump-label">Colour group — tap to jump</div>'
+        '<div class="pool-jump-links">'
+        + "".join(navigation_links)
+        + "</div></nav>",
+        unsafe_allow_html=True,
+    )
     st.caption("Cards are sorted by mana value. Tap a card image to open a larger copy.")
-    render_card_gallery(grouped_cards[selected_group])
+    for group in POOL_GROUPS:
+        anchor = group.casefold().replace(" ", "-")
+        st.markdown(
+            f'<div id="pool-group-{anchor}" class="gallery-group-anchor"></div>'
+            f'<div class="gallery-group-title">{html.escape(group)}</div>',
+            unsafe_allow_html=True,
+        )
+        render_card_gallery(grouped_cards[group])
 
     pool_text = counts_to_pool_text(st.session_state["pool_counts"], database.cards)
     st.session_state["pool_input"] = pool_text
